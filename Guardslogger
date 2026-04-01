@@ -1,0 +1,217 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <fstream>
+#include <ctime>
+using namespace std;
+
+// patrol checkpoint class
+struct PatrolCheck {
+    string location;
+    string time;
+    string notes;
+};
+
+// incident class
+struct Incident {
+    string type;
+    string location;
+    string description;
+    string status;
+    string time;
+};
+
+class GuardLogger {
+public:
+    vector<PatrolCheck> patrols;
+    vector<Incident> incidents;
+    string guardName;
+    
+    GuardLogger(string name) {
+        guardName = name;
+    }
+    
+    string getCurrentTime() {
+        time_t now = time(0);
+        string t = ctime(&now);
+        t.erase(t.length() - 1);
+        return t;
+    }
+    
+    void addPatrol() {
+        PatrolCheck p;
+        cout << "Enter location: ";
+        cin.ignore();
+        getline(cin, p.location);
+        cout << "Enter notes (press enter to skip): ";
+        getline(cin, p.notes);
+        p.time = getCurrentTime();
+        patrols.push_back(p);
+        cout << "[+] Patrol logged at " << p.time << endl;
+    }
+    
+    void viewPatrols() {
+        if (patrols.empty()) {
+            cout << "No patrols logged yet.\n" << endl;
+            return;
+        }
+        cout << "\n--- Patrol History ---\n" << endl;
+        for (int i = 0; i < patrols.size(); i++) {
+            cout << i + 1 << ". Location: " << patrols[i].location << endl;
+            cout << "   Time: " << patrols[i].time << endl;
+            if (!patrols[i].notes.empty())
+                cout << "   Notes: " << patrols[i].notes << endl;
+        }
+    }
+    
+    void reportIncident() {
+        Incident inc;
+        cout << "Incident type (e.g. Intrusion, Fire, Suspicious): ";
+        cin.ignore();
+        getline(cin, inc.type);
+        cout << "Location: ";
+        getline(cin, inc.location);
+        cout << "Description: ";
+        getline(cin, inc.description);
+        inc.time = getCurrentTime();
+        inc.status = "Open";
+        incidents.push_back(inc);
+        cout << "[+] Incident reported.\n" << endl;
+    }
+    
+    void viewIncidents() {
+        if (incidents.empty()) {
+            cout << "No incidents reported.\n" << endl;
+            return;
+        }
+        cout << "\n--- Incident Log ---\n" << endl;
+        for (int i = 0; i < incidents.size(); i++) {
+            cout << i + 1 << ". Type: " << incidents[i].type << endl;
+            cout << "   Location: " << incidents[i].location << endl;
+            cout << "   Description: " << incidents[i].description << endl;
+            cout << "   Time: " << incidents[i].time << endl;
+            cout << "   Status: " << incidents[i].status << endl;
+        }
+    }
+    
+    void resolveIncident() {
+        if (incidents.empty()) {
+            cout << "No incidents to resolve.\n" << endl;
+            return;
+        }
+        viewIncidents();
+        cout << "Enter incident number to resolve: ";
+        int num;
+        cin >> num;
+        if (num < 1 || num > incidents.size()) {
+            cout << "Invalid number.\n" << endl;
+            return;
+        }
+        incidents[num - 1].status = "Resolved";
+        cout << "[+] Incident marked as resolved.\n" << endl;
+    }
+    
+    void shiftSummary() {
+        cout << "\n========== SHIFT SUMMARY ==========" << endl;
+        cout << "Guard: " << guardName << endl;
+        cout << "Total Patrols: " << patrols.size() << endl;
+        cout << "Total Incidents: " << incidents.size() << endl;
+        int open = 0, resolved = 0;
+        for (int i = 0; i < incidents.size(); i++) {
+            if (incidents[i].status == "Open") open++;
+            else resolved++;
+        }
+        cout << "Open Incidents: " << open << endl;
+        cout << "Resolved Incidents: " << resolved << endl;
+        cout << "====================================" << endl;
+    }
+    
+    void saveData() {
+        ofstream file("patrol_data.txt");
+        file << guardName << "\n";
+        file << patrols.size() << "\n";
+        for (int i = 0; i < patrols.size(); i++) {
+            file << patrols[i].location << "\n";
+            file << patrols[i].time << "\n";
+            file << patrols[i].notes << "\n";
+        }
+        file << incidents.size() << "\n";
+        for (int i = 0; i < incidents.size(); i++) {
+            file << incidents[i].type << "\n";
+            file << incidents[i].location << "\n";
+            file << incidents[i].description << "\n";
+            file << incidents[i].time << "\n";
+            file << incidents[i].status << "\n";
+        }
+        file.close();
+        cout << "[+] Data saved.\n" << endl;
+    }
+    
+    void loadData() {
+        ifstream file("patrol_data.txt");
+        if (!file.is_open()) return;
+        getline(file, guardName);
+        int pCount;
+        file >> pCount;
+        file.ignore();
+        for (int i = 0; i < pCount; i++) {
+            PatrolCheck p;
+            getline(file, p.location);
+            getline(file, p.time);
+            getline(file, p.notes);
+            patrols.push_back(p);
+        }
+        int iCount;
+        file >> iCount;
+        file.ignore();
+        for (int i = 0; i < iCount; i++) {
+            Incident inc;
+            getline(file, inc.type);
+            getline(file, inc.location);
+            getline(file, inc.description);
+            getline(file, inc.time);
+            getline(file, inc.status);
+            incidents.push_back(inc);
+        }
+        file.close();
+        cout << "[+] Previous data loaded.\n" << endl;
+    }
+};
+
+int main() {
+    cout << "========== GUARD PATROL LOGGER SYSTEM ==========" << endl;
+    cout << "Enter your name: ";
+    string name;
+    getline(cin, name);
+    
+    GuardLogger logger(name);
+    logger.loadData();
+    
+    int choice;
+    do {
+        cout << "\n--- MAIN MENU ---\n" << endl;
+        cout << "1. Add Patrol Check" << endl;
+        cout << "2. Report Incident" << endl;
+        cout << "3. View Patrol History" << endl;
+        cout << "4. View Incidents" << endl;
+        cout << "5. Resolve Incident" << endl;
+        cout << "6. Shift Summary" << endl;
+        cout << "7. Exit" << endl;
+        cout << "Choice: ";
+        cin >> choice;
+        
+        if (choice == 1) logger.addPatrol();
+        else if (choice == 2) logger.reportIncident();
+        else if (choice == 3) logger.viewPatrols();
+        else if (choice == 4) logger.viewIncidents();
+        else if (choice == 5) logger.resolveIncident();
+        else if (choice == 6) logger.shiftSummary();
+        else if (choice == 7) {
+            logger.saveData();
+            cout << "Goodbye, " << name << "!" << endl;
+        }
+        else cout << "Invalid option, try again.\n" << endl;
+    } while (choice != 7);
+    
+    return 0;
+}
